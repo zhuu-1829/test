@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>酒桌海克斯 · 抽卡台</title>
+<style>
+  :root{
+    --gold:#c8aa6e;
+    --gold-2:#f0e6d2;
+    --teal:#0ac8b9;
+    --bg:#03080f;
+    --text:#cbd5e1;
+    --muted:#7c8fa3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 12% -10%, rgba(10,200,185,.14), transparent 60%),
+      radial-gradient(900px 520px at 92% 0%, rgba(200,170,110,.13), transparent 62%),
+      linear-gradient(180deg,#040a12 0%,#03080f 45%,#020609 100%);
+    color:var(--text);
+    min-height:100%;
+    padding-bottom:70px;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:
+      linear-gradient(30deg, rgba(200,170,110,.035) 1px, transparent 1px),
+      linear-gradient(150deg, rgba(200,170,110,.035) 1px, transparent 1px);
+    background-size:64px 110px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* ===== 顶栏 ===== */
+  header{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:12px 20px;
+    background:rgba(3,9,16,.86);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(200,170,110,.28);
+    box-shadow:0 10px 30px -18px #000;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:2px;color:var(--gold-2);font-weight:600;}
+  .brand .mark{
+    width:22px;height:24px;display:block;
+    background:linear-gradient(160deg,var(--gold),#7a6438);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    box-shadow:0 0 14px rgba(200,170,110,.6);
+  }
+  .brand small{font-size:11px;letter-spacing:3px;color:var(--teal);border:1px solid rgba(10,200,185,.45);padding:2px 7px;border-radius:2px;font-weight:400;}
+  .round-badge{
+    font-size:13px;color:var(--muted);border:1px solid rgba(200,170,110,.3);
+    padding:6px 12px;border-radius:3px;background:rgba(200,170,110,.06);
+  }
+  .round-badge b{color:var(--gold);font-size:17px;margin:0 2px;}
+  .toolbar{margin-left:auto;display:flex;gap:9px;flex-wrap:wrap;}
+  .btn{
+    font-family:inherit;font-size:13.5px;cursor:pointer;
+    padding:9px 18px;border-radius:3px;letter-spacing:1px;
+    border:1px solid transparent;transition:.18s;white-space:nowrap;
+  }
+  .btn:disabled{opacity:.34;cursor:not-allowed;}
+  .btn.ghost{background:rgba(10,200,185,.08);border-color:rgba(10,200,185,.45);color:#8ef0e5;}
+  .btn.ghost:hover:not(:disabled){background:rgba(10,200,185,.18);box-shadow:0 0 16px rgba(10,200,185,.35);}
+  .btn.gold{
+    background:linear-gradient(180deg,#e6d3a3,#b99a56);color:#20180a;font-weight:700;
+    border-color:#e9dab0;
+  }
+  .btn.gold:hover:not(:disabled){box-shadow:0 0 22px rgba(200,170,110,.55);transform:translateY(-1px);}
+  .btn.gold.pulse{animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,170,110,.55);}50%{box-shadow:0 0 0 9px rgba(200,170,110,0);}}
+  .btn.dim{background:transparent;border-color:rgba(140,160,180,.3);color:#8b9bab;}
+  .btn.dim:hover{color:#d5e0ea;border-color:rgba(140,160,180,.65);}
+
+  /* ===== 牌堆信息条 ===== */
+  .deckbar{
+    position:relative;z-index:1;
+    margin:16px 20px 0;
+    display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+    padding:11px 16px;
+    background:linear-gradient(90deg,rgba(10,200,185,.09),rgba(200,170,110,.05));
+    border:1px solid rgba(200,170,110,.2);border-radius:4px;
+    font-size:13px;color:var(--muted);
+  }
+  .deckbar b{color:var(--gold-2);font-size:15px;}
+  .deckbar .sep{width:1px;height:16px;background:rgba(200,170,110,.25);}
+  .deckbar .hint{color:#7fa9a4;}
+  .deckbar .hint.ready{color:#8ef0e5;}
+
+  /* ===== 玩家区 ===== */
+  main{position:relative;z-index:1;padding:16px 20px;}
+  .players{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+    gap:16px;
+    align-items:start;
+  }
+  .player{
+    position:relative;
+    background:linear-gradient(170deg,#0b1a26 0%,#061018 60%,#040b12 100%);
+    border:1px solid rgba(200,170,110,.28);
+    border-radius:6px;
+    padding:12px 13px 13px;
+    box-shadow:0 14px 30px -22px #000, inset 0 1px 0 rgba(255,255,255,.04);
+    transition:.2s;
+  }
+  .player.active{border-color:rgba(10,200,185,.6);box-shadow:0 0 0 1px rgba(10,200,185,.25),0 0 26px -8px rgba(10,200,185,.5);}
+  .player::after{
+    content:"";position:absolute;left:0;top:0;width:0;height:0;
+    border-top:10px solid rgba(200,170,110,.55);
+    border-right:10px solid transparent;
+  }
+  .p-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+  .p-name{
+    flex:1;min-width:0;
+    background:transparent;border:none;outline:none;
+    font-family:inherit;font-size:15px;font-weight:600;color:var(--gold-2);
+    letter-spacing:1px;padding:3px 4px;border-radius:3px;
+  }
+  .p-name:hover,.p-name:focus{background:rgba(200,170,110,.09);}
+  .p-status{
+    font-size:11px;padding:3px 8px;border-radius:20px;letter-spacing:.5px;white-space:nowrap;
+    border:1px solid rgba(140,160,180,.35);color:#93a5b7;
+  }
+  .p-status.done{border-color:rgba(10,200,185,.55);color:#7ce8dc;background:rgba(10,200,185,.1);}
+  .p-status.skip{border-color:rgba(200,170,110,.55);color:var(--gold);background:rgba(200,170,110,.1);}
+  .p-del{
+    width:20px;height:20px;flex:none;border:none;border-radius:50%;
+    background:transparent;color:#5c6b7a;cursor:pointer;font-size:14px;line-height:1;
+  }
+  .p-del:hover{color:#e07575;background:rgba(224,117,117,.12);}
+
+  /* 欠酒 / 免酒 计数 */
+  .p-stats{display:flex;gap:8px;margin-bottom:9px;}
+  .stat{
+    flex:1;display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:3px;
+    background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.07);
+  }
+  .stat .lab{font-size:11px;letter-spacing:1px;color:#7f8fa0;flex:none;}
+  .stat .val{flex:1;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .stat.owes .val{color:#f0a094;}
+  .stat.pass .val{color:#7ce8dc;}
+  .stat button{
+    width:19px;height:19px;flex:none;border-radius:3px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);
+    color:#c7d3de;font-size:13px;line-height:1;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;transition:.15s;
+  }
+  .stat button:hover{background:rgba(10,200,185,.2);border-color:rgba(10,200,185,.55);color:#a9f4ea;}
+
+  .draw-btn{
+    width:100%;font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:1.5px;
+    padding:8px 0;margin-bottom:10px;cursor:pointer;border-radius:3px;
+    color:#0a1218;background:linear-gradient(180deg,#14d9c8,#0b9e94);
+    border:1px solid #4beadc;transition:.18s;
+  }
+  .draw-btn:hover:not(:disabled){box-shadow:0 0 18px rgba(10,200,185,.55);}
+  .draw-btn:disabled{
+    background:rgba(120,140,160,.1);color:#61707d;border-color:rgba(120,140,160,.25);cursor:default;
+  }
+
+  .p-hand{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));
+    gap:8px;max-height:360px;overflow-y:auto;padding-right:2px;
+  }
+  .p-hand::-webkit-scrollbar{width:6px;}
+  .p-hand::-webkit-scrollbar-thumb{background:rgba(200,170,110,.3);border-radius:3px;}
+  .p-hand::-webkit-scrollbar-track{background:transparent;}
+  .empty{grid-column:1/-1;font-size:12px;color:#4f5f6e;padding:14px 4px;text-align:center;letter-spacing:1px;}
+
+  /* ===== 卡面 ===== */
+  .card{
+    position:relative;
+    padding:9px 9px 8px;
+    background:linear-gradient(160deg,#0d2734 0%,#071523 55%,#050e18 100%);
+    border:1px solid rgba(10,200,185,.32);
+    border-radius:4px;cursor:pointer;overflow:hidden;
+    transition:.18s;
+    display:flex;flex-direction:column;
+  }
+  .card:hover{border-color:rgba(200,170,110,.75);transform:translateY(-2px);box-shadow:0 8px 20px -10px rgba(0,0,0,.9);}
+  .card::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(120px 60px at 100% 0%,rgba(200,170,110,.16),transparent 70%);
+    pointer-events:none;
+  }
+  .card.used{
+    opacity:.55;
+    border-color:rgba(200,170,110,.45);
+    background:linear-gradient(160deg,#1a1a12 0%,#0d1117 60%,#080c10 100%);
+  }
+  .card.used h4{color:#a99b7c;}
+  .card .c-top{display:flex;align-items:baseline;gap:5px;margin-bottom:5px;}
+  .card .c-round{
+    font-size:9px;color:#0b1b24;background:var(--gold);padding:1px 4px;border-radius:2px;
+    font-weight:700;letter-spacing:.5px;flex:none;
+  }
+  .card h4{font-size:12.5px;color:var(--gold-2);font-weight:600;letter-spacing:.5px;line-height:1.3;}
+  .card p{
+    font-size:10.5px;line-height:1.55;color:#8ea8bb;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .card .c-from{font-size:9px;color:#6f8fa8;margin-top:4px;}
+  .card .c-act{
+    margin-top:auto;width:100%;font-family:inherit;font-size:9.5px;letter-spacing:.5px;
+    padding:3px 0;border-radius:2px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:#9db0c0;
+    transition:.15s;
+  }
+  .card .c-act:hover{border-color:rgba(10,200,185,.6);color:#a9f4ea;background:rgba(10,200,185,.12);}
+  .card.used .c-act{border-color:rgba(200,170,110,.45);color:var(--gold);background:rgba(200,170,110,.1);}
+  .card.new{animation:pop .55s cubic-bezier(.2,1.4,.4,1);}
+  @keyframes pop{
+    0%{transform:scale(.75) rotateY(60deg);opacity:0;box-shadow:0 0 0 rgba(10,200,185,0);}
+    60%{transform:scale(1.04);opacity:1;box-shadow:0 0 26px rgba(10,200,185,.65);}
+    100%{transform:scale(1);box-shadow:0 0 0 rgba(10,200,185,0);}
+  }
+
+  /* ===== 底部加人 ===== */
+  footer{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:flex;align-items:center;gap:10px;
+    padding:10px 20px;
+    background:rgba(3,9,16,.9);backdrop-filter:blur(10px);
+    border-top:1px solid rgba(200,170,110,.22);
+  }
+  footer input{
+    flex:0 0 220px;font-family:inherit;font-size:13.5px;
+    padding:8px 11px;border-radius:3px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(200,170,110,.28);
+    color:var(--gold-2);outline:none;
+  }
+  footer input:focus{border-color:rgba(10,200,185,.6);}
+  footer .tip{font-size:11.5px;color:#54626f;margin-left:auto;letter-spacing:.5px;}
+
+  /* ===== 弹层 ===== */
+  .overlay{
+    position:fixed;inset:0;z-index:60;display:none;
+    align-items:center;justify-content:center;padding:20px;
+    background:rgba(2,6,10,.82);backdrop-filter:blur(4px);
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    width:min(390px,100%);max-height:88vh;overflow-y:auto;border-radius:6px;padding:22px 20px 18px;
+    background:linear-gradient(165deg,#0e2532 0%,#081521 50%,#050e17 100%);
+    border:1px solid rgba(200,170,110,.55);
+    box-shadow:0 0 60px -12px rgba(10,200,185,.45),inset 0 1px 0 rgba(255,255,255,.05);
+    animation:pop .45s cubic-bezier(.2,1.35,.4,1);position:relative;
+  }
+  .modal.wide{width:min(580px,100%);}
+  .modal .m-tag{font-size:10.5px;letter-spacing:2px;color:var(--teal);margin-bottom:8px;}
+  .modal h3{font-size:22px;color:var(--gold-2);letter-spacing:1.5px;margin-bottom:12px;font-weight:600;}
+  .modal .m-sub{font-size:12px;color:#7f93a6;margin:-6px 0 14px;line-height:1.6;}
+  .modal .m-text{font-size:14px;line-height:1.85;color:#b9c9d7;border-top:1px solid rgba(200,170,110,.2);padding-top:12px;}
+  .modal .m-fx{margin-top:12px;}
+  .modal .m-fx .info{
+    font-size:12px;line-height:1.7;color:#8ef0e5;background:rgba(10,200,185,.08);
+    border:1px solid rgba(10,200,185,.3);border-radius:3px;padding:8px 10px;
+  }
+  .modal .m-fx .info.warn{color:#f2cd8f;background:rgba(200,170,110,.1);border-color:rgba(200,170,110,.35);}
+  .modal .m-btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;}
+  .modal .m-btns .btn{flex:1;text-align:center;min-width:96px;padding:9px 8px;font-size:13px;}
+  .modal .m-btns .btn.full{flex:1 1 100%;}
+
+  /* 战争财宝：选牌 */
+  .steal-group{margin-bottom:14px;}
+  .steal-group h5{font-size:12.5px;color:var(--gold);letter-spacing:1px;margin-bottom:7px;font-weight:600;}
+  .steal-cards{display:flex;flex-wrap:wrap;gap:6px;}
+  .steal-chip{
+    font-family:inherit;font-size:11.5px;padding:6px 10px;border-radius:3px;cursor:pointer;
+    border:1px solid rgba(10,200,185,.35);background:rgba(10,200,185,.06);color:#bcd2dd;transition:.15s;
+  }
+  .steal-chip:hover{border-color:var(--gold);color:var(--gold-2);background:rgba(200,170,110,.14);}
+  .steal-chip small{color:#6f8394;margin-left:5px;font-size:10px;}
+  .steal-chip.blind{
+    width:46px;height:62px;padding:0;font-size:17px;font-weight:700;color:var(--gold);
+    border-color:rgba(200,170,110,.45);
+    background:repeating-linear-gradient(45deg,#0a1a25,#0a1a25 5px,#0d2632 5px,#0d2632 10px);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .steal-chip.blind:hover{background:repeating-linear-gradient(45deg,#122c39,#122c39 5px,#16404f 5px,#16404f 10px);color:var(--gold-2);}
+
+  /* ===== 提示条 ===== */
+  #toast{
+    position:fixed;left:50%;bottom:78px;transform:translate(-50%,16px);
+    z-index:80;padding:9px 18px;border-radius:3px;font-size:13px;max-width:88vw;text-align:center;
+    background:rgba(10,200,185,.14);border:1px solid rgba(10,200,185,.5);color:#9ef4e9;
+    opacity:0;pointer-events:none;transition:.25s;letter-spacing:.5px;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+  #toast.warn{background:rgba(224,117,117,.14);border-color:rgba(224,117,117,.55);color:#f0a9a9;}
+
+  @media (max-width:640px){
+    header{padding:10px 12px;gap:9px;}
+    .brand{font-size:16px;}
+    .toolbar{width:100%;margin-left:0;}
+    .toolbar .btn{flex:1;padding:9px 6px;font-size:12.5px;}
+    .deckbar{margin:12px 12px 0;gap:12px;font-size:12px;}
+    main{padding:12px;}
+    .players{grid-template-columns:1fr;}
+    footer{padding:8px 12px;gap:8px;}
+    footer input{flex:1;min-width:0;}
+    footer .tip{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><i class="mark"></i>酒桌海克斯 <small>抽卡台</small></div>
+  <div class="round-badge">第 <b id="roundNum">1</b> 轮</div>
+  <div class="toolbar">
+    <button class="btn ghost" id="btnRedraw" disabled>↻ 重抽</button>
+    <button class="btn gold" id="btnEndRound">结束本轮</button>
+    <button class="btn dim" id="btnReset">重置</button>
+  </div>
+</header>
+
+<div class="deckbar">
+  <span>公共牌堆剩余 <b id="deckLeft">0</b> / <span id="deckTotal">0</span></span>
+  <i class="sep"></i>
+  <span>本轮已抽 <b id="drawnCount">0</b> / <b id="playerCount">0</b> 人</span>
+  <i class="sep"></i>
+  <span class="hint" id="hint">每位玩家每轮限抽 1 张</span>
+</div>
+
+<main>
+  <section class="players" id="players"></section>
+</main>
+
+<footer>
+  <input id="newName" type="text" placeholder="输入新玩家名字" maxlength="12">
+  <button class="btn ghost" id="btnAdd">＋ 添加玩家</button>
+  <span class="tip">点卡面看效果 · 「已用/未用」可手动切换 · 数据自动保存在本机</span>
+</footer>
+
+<!-- 抽卡结果 / 卡面详情 -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="m-tag" id="mTag">第 1 轮 · 玩家</div>
+    <h3 id="mName">卡牌名</h3>
+    <div class="m-text" id="mText"></div>
+    <div class="m-fx" id="mFx"></div>
+    <div class="m-btns">
+      <button class="btn ghost" id="mRedraw">重抽这张</button>
+      <button class="btn dim" id="mUsed">标记已使用</button>
+      <button class="btn gold" id="mClose">收下</button>
+    </div>
+  </div>
+</div>
+
+<!-- 战争财宝：抽走他人卡牌 -->
+<div class="overlay" id="stealOv">
+  <div class="modal wide">
+    <div class="m-tag">战争财宝 · 发动</div>
+    <h3>盲抽一名玩家的手牌</h3>
+    <p class="m-sub">点任意一张背面，随机抽走，抽到后才翻开</p>
+    <div id="stealList"></div>
+    <div class="m-btns">
+      <button class="btn dim full" id="stealCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ===== 卡牌数据（来自《酒桌海克斯》文档，重复条目已合并） ===== */
+const CARDS = [
+  {n:"冒险举动", d:"持卡玩家任意选择 n 位玩家进行 SOLO，连胜 n 位获得 n 杯免酒权。（连胜至少 2 局）"},
+  {n:"利滚利", d:"此卡出现后的下两回合，每回合第一位需要喝酒的玩家需多喝一杯。"},
+  {n:"联合抵抗", d:"持卡玩家下次喝酒时，临近左右两边的两位玩家需与其共同承担，三人平分。"},
+  {n:"施法即是防御", d:"使用此卡，该回合所有欠酒玩家多喝一杯。"},
+  {n:"小巨人", d:"持卡玩家获得一次免酒权。"},
+  {n:"双喜临门", d:"持卡玩家获得一次免酒权和一次指定玩家喝酒。"},
+  {n:"平衡预算", d:"持卡玩家下两回合须喝的酒均减半。"},
+  {n:"天涯若比邻", d:"下回合，临近持卡玩家的左右两名玩家各获得一次免酒权。"},
+  {n:"白金门票", d:"持卡玩家右手第二位玩家喝酒一次，第四位玩家免酒一次。"},
+  {n:"清晰头脑", d:"持卡玩家做出一个行为，证明自己没有喝醉，即可享有一次免酒权。"},
+  {n:"投资回报", d:"持卡玩家替任一玩家喝酒 n 杯，随后享有 n×2 杯的免酒权。"},
+  {n:"诅咒冠冕", d:"此卡出现时，持卡玩家指定与任一玩家进行 SOLO，对方输了喝下注量，持卡玩家输了喝双倍。"},
+  {n:"潘多拉的盒子", d:"持卡玩家任选饮品，让其他所有玩家都喝一杯。"},
+  {n:"危机亦生机", d:"持卡玩家若有未结清的欠酒，可指定与一名玩家 SOLO，胜利则转移欠酒，失败则现清。"},
+  {n:"赚大发", d:"持卡玩家可让在场所有异性玩家陪酒干杯一次。"},
+  {n:"全息投影", d:"持卡玩家选择任一方向的第二位玩家与自己绑定，三回合内，共同分担两人所有罚酒。"},
+  {n:"无尽部落", d:"除持卡玩家外，其余每名玩家各喝一杯。"},
+  {n:"战争财宝", d:"持卡玩家任选一位玩家进行 SOLO，胜利抽走对方一张手牌，失败喝酒一杯。"},
+  {n:"升级咯！", d:"持卡玩家下回合可抽两张牌。"},
+  {n:"掀桌", d:"所有玩家与你共同饮酒，你喝多少，其他玩家喝多少。"},
+  {n:"背水一战", d:"此卡出现时，目前场上欠酒最多的玩家须选任一方向进行轮流 SOLO，全部连胜即可清除欠酒，失败一局则无效。"},
+  {n:"生日礼物", d:"本局游戏内，持卡玩家指定（本人年龄个位数）名玩家各喝一杯。"},
+  {n:"最佳好友", d:"此卡出现时，坐在持卡玩家对面的玩家喝酒。"},
+  {n:"珠光莲花", d:"此卡出现时，全场玩家进行“吹牛”骰子游戏，持卡玩家制定饮酒量，失败玩家喝双倍。"},
+  {n:"奥秘启封", d:"指定两名玩家进行 SOLO，并为其制定喝酒数。"},
+  {n:"常客优惠", d:"至本回合喝酒最多的玩家，可免除一半的酒。"},
+  {n:"恶魔契约", d:"该回合持卡玩家可选择连喝 n 杯酒后，本局游戏享有 n×2 杯免酒权。（输出后必须直接触发此卡并至少喝 1 杯）"},
+  {n:"超级加倍", d:"下一位需要喝酒的玩家，翻倍喝酒。"},
+  {n:"不破壁垒", d:"持卡玩家两回合内，两杯及以下的罚酒免除，两杯以上的罚酒照数喝完。"},
+  {n:"成吨的伤害", d:"持卡玩家指定一位玩家在其喝酒时，多加一杯。"},
+  {n:"参天巨人的坚决", d:"持卡玩家指定任一玩家进行 SOLO，胜利对方喝双倍，失败只喝下注量。"},
+  {n:"成群结队", d:"所有玩家举杯共饮，饮酒数由持卡人决定。"},
+  {n:"不屈意志", d:"持卡玩家在该回合结束，可选择与任一玩家共同多喝一杯。"},
+  {n:"二进制空投", d:"持卡玩家左边第二位玩家喝酒。"},
+  {n:"纷乱头脑", d:"持卡玩家做出一个行为，证明自己已经喝醉，即可享有一次免酒权。"},
+  {n:"法力燃烧", d:"此卡可打断任一次的卡牌使用，使其使用卡牌失效。"},
+  {n:"挂件也疯狂", d:"至此卡出现时，在场玩家喝酒数最少的玩家须任选一位玩家进行 SOLO。"},
+  {n:"换挡齿轮", d:"下回合开始时，持卡玩家蒙眼指定任一玩家喝酒。"},
+  {n:"红霸符", d:"该回合脸红的玩家可指定任一玩家喝酒。"},
+  {n:"极客发明", d:"持卡玩家自行倒酒一杯（可随意勾兑任何饮品）让任一方向第三名玩家饮尽。"},
+  {n:"健康信用", d:"持卡玩家本回合结束若无须喝酒，则任意指定一名玩家喝两杯。"},
+  {n:"加快节奏", d:"立刻进行“逛三园”游戏，由持卡玩家制定主题及节奏。"},
+  {n:"在失败中变强", d:"持卡玩家下次喝酒时，可转移至自己任意方向的第三位玩家。"},
+  {n:"开摆", d:"持卡玩家三回合不参与抽卡，享有三次免酒权。"},
+  {n:"救援已在路上", d:"持卡玩家下回合可获得两次免酒权。"},
+  {n:"金蛋", d:"至本局游戏最后一回合时，持卡玩家享有所有罚酒的分配权。"},
+  {n:"药剂师 I", d:"该回合内，持卡玩家可替换任一玩家的一杯欠酒为水或非酒精饮料。"},
+  {n:"交给运气", d:"持卡玩家投骰子判定获得免酒权一次或指定玩家喝酒一次。（1-3 为前者，4-6 为后者）"},
+  {n:"克敌双刃", d:"持卡玩家指定两位玩家喝酒。"},
+  {n:"遥遥领先", d:"本回合内，输酒最多的玩家，可享有两杯免酒权。"},
+  {n:"治疗法球", d:"获得一次免酒权。"},
+  {n:"药剂师 III", d:"该回合内，持卡玩家可任意指定一名玩家喝酒，并为其进行随意勾兑。"}
+];
+
+/* 特殊机制：抽到即自动结算，重抽则自动撤回 */
+const SPECIAL = {
+  "开摆":     {kind:"skip",  rounds:3, passes:3},
+  "升级咯！": {kind:"extra", draws:1},
+  "战争财宝": {kind:"steal"}
+};
+
+const TOTAL = CARDS.length;
+const KEY = "hextech-draw-v2";
+
+/* ===== 工具 ===== */
+const $ = id => document.getElementById(id);
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function newDeck(){ return shuffle(CARDS.map((_,i)=>i)); }
+
+function newPlayer(name){
+  return {
+    id:"p"+Math.random().toString(36).slice(2,9),
+    name:name,
+    hand:[],
+    owes:0,          // 欠酒数
+    passes:0,        // 免酒数
+    skip:0,          // 开摆剩余禁抽轮数
+    extraNext:0,     // 下回合额外抽卡数
+    drawLimit:1,     // 本回合可抽张数
+    drawnCount:0     // 本回合已抽张数
+  };
+}
+
+function freshState(names){
+  const list = (names && names.length) ? names : ["玩家 1","玩家 2","玩家 3","玩家 4"];
+  return { round:1, players:list.map(newPlayer), deck:newDeck(), used:[], last:null };
+}
+
+function normalize(s){
+  if(!s || !Array.isArray(s.players) || !Array.isArray(s.deck)) return null;
+  s.players.forEach(p=>{
+    p.hand = Array.isArray(p.hand) ? p.hand : [];
+    p.hand.forEach(c=>{ if(typeof c.used !== "boolean") c.used = false; c.justDrawn = false; });
+    p.owes = Number.isFinite(p.owes) ? p.owes : 0;
+    p.passes = Number.isFinite(p.passes) ? p.passes : 0;
+    p.skip = Number.isFinite(p.skip) ? p.skip : 0;
+    p.extraNext = Number.isFinite(p.extraNext) ? p.extraNext : 0;
+    p.drawLimit = Number.isFinite(p.drawLimit) ? p.drawLimit : 1;
+    p.drawnCount = Number.isFinite(p.drawnCount) ? p.drawnCount : p.hand.filter(c=>c.round===s.round).length;
+  });
+  s.used = Array.isArray(s.used) ? s.used : [];
+  if(!("last" in s)) s.last = null;
+  return s;
+}
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{ return normalize(JSON.parse(localStorage.getItem(KEY))); }catch(e){ return null; }
+}
+
+/* ===== 特殊卡结算 ===== */
+function applyFx(entry, pl){
+  const s = SPECIAL[CARDS[entry.index].n];
+  if(!s) return;
+  if(s.kind === "skip"){
+    pl.skip += s.rounds;
+    pl.passes += s.passes;
+    entry.fx = {skip:s.rounds, passes:s.passes};
+  }else if(s.kind === "extra"){
+    pl.extraNext += s.draws;
+    entry.fx = {extra:s.draws};
+  }
+}
+function revertFx(entry, pl){
+  if(!entry || !entry.fx) return;
+  if(entry.fx.skip){ pl.skip = Math.max(0, pl.skip - entry.fx.skip); pl.passes = Math.max(0, pl.passes - entry.fx.passes); }
+  if(entry.fx.extra){ pl.extraNext = Math.max(0, pl.extraNext - entry.fx.extra); }
+  entry.fx = null;
+}
+
+/* ===== 渲染 ===== */
+function render(){
+  $("roundNum").textContent = state.round;
+  $("deckLeft").textContent = state.deck.length;
+  $("deckTotal").textContent = TOTAL;
+  $("playerCount").textContent = state.players.length;
+
+  const finished = state.players.filter(p=>p.drawLimit<=0 || p.drawnCount >= p.drawLimit).length;
+  $("drawnCount").textContent = finished;
+
+  const hint = $("hint");
+  if(state.players.length === 0){ hint.textContent = "先在下方添加玩家"; hint.classList.remove("ready"); }
+  else if(state.deck.length === 0 && state.players.some(p=>p.drawnCount < p.drawLimit)){ hint.textContent = "牌堆已抽完，结束本轮后重新洗牌"; hint.classList.remove("ready"); }
+  else if(finished === state.players.length){ hint.textContent = "本轮全员已抽完，可结束本轮"; hint.classList.add("ready"); }
+  else { hint.textContent = "52 张抽完才洗牌 · 每人每轮 1 张（「升级咯！」2 张）"; hint.classList.remove("ready"); }
+
+  const canRedraw = !!(state.last && state.deck.length > 0);
+  $("btnRedraw").disabled = !canRedraw;
+  const lastP = canRedraw ? state.players.find(p=>p.id === state.last.playerId) : null;
+  $("btnRedraw").textContent = canRedraw ? "↻ 重抽 " + (lastP ? lastP.name : "") : "↻ 重抽";
+
+  $("btnEndRound").classList.toggle("pulse", state.players.length>0 && finished === state.players.length);
+  renderPlayers();
+}
+
+function renderPlayers(){
+  const box = $("players");
+  box.innerHTML = "";
+  if(state.players.length === 0){
+    const p = document.createElement("div");
+    p.className = "empty"; p.textContent = "还没有玩家，先添加吧";
+    p.style.gridColumn = "1/-1"; p.style.padding = "40px 0";
+    box.appendChild(p); return;
+  }
+
+  state.players.forEach((pl, idx)=>{
+    const panel = document.createElement("article");
+    panel.className = "player" + (state.last && state.last.playerId===pl.id ? " active" : "");
+
+    /* 头部 */
+    const head = document.createElement("div"); head.className = "p-head";
+    const nameInput = document.createElement("input");
+    nameInput.className = "p-name"; nameInput.value = pl.name; nameInput.maxLength = 14;
+    nameInput.addEventListener("input", ()=>{ pl.name = nameInput.value; save(); });
+    nameInput.addEventListener("blur", ()=>{ if(!pl.name.trim()){ pl.name = "玩家 "+(idx+1); nameInput.value = pl.name; save(); } render(); });
+
+    const status = document.createElement("span");
+    status.className = "p-status";
+    if(pl.drawLimit <= 0){ status.classList.add("skip"); status.textContent = "开摆中 · 剩 " + (pl.skip + 1) + " 轮"; }
+    else if(pl.drawnCount >= pl.drawLimit){ status.classList.add("done"); status.textContent = "本轮已抽"; }
+    else { status.textContent = "可抽 " + pl.drawLimit + " 张"; }
+
+    const del = document.createElement("button");
+    del.className = "p-del"; del.textContent = "×"; del.title = "移除该玩家";
+    del.addEventListener("click", ()=>removePlayer(pl.id));
+    head.append(nameInput, status, del);
+
+    /* 欠酒 / 免酒 */
+    const stats = document.createElement("div"); stats.className = "p-stats";
+    stats.appendChild(makeStat(pl, "owes", "欠酒"));
+    stats.appendChild(makeStat(pl, "passes", "免酒"));
+
+    /* 抽卡按钮 */
+    const drawBtn = document.createElement("button");
+    drawBtn.className = "draw-btn";
+    if(pl.drawLimit <= 0){ drawBtn.disabled = true; drawBtn.textContent = "开摆中 · 剩余 " + (pl.skip + 1) + " 轮禁抽"; }
+    else if(state.deck.length === 0){ drawBtn.disabled = true; drawBtn.textContent = "牌堆已抽完 · 结束本轮洗牌"; }
+    else if(pl.drawnCount >= pl.drawLimit){ drawBtn.disabled = true; drawBtn.textContent = "本轮已抽完（" + pl.drawnCount + "/" + pl.drawLimit + "）"; }
+    else { drawBtn.textContent = "抽 卡（" + pl.drawnCount + "/" + pl.drawLimit + "）"; drawBtn.addEventListener("click", ()=>draw(pl.id)); }
+
+    /* 手牌 */
+    const hand = document.createElement("div"); hand.className = "p-hand";
+    if(pl.hand.length === 0){
+      const e = document.createElement("div"); e.className = "empty"; e.textContent = "暂无卡牌";
+      hand.appendChild(e);
+    }else{
+      const sorted = pl.hand.slice().sort((a,b)=>a.round-b.round);
+      const newest = sorted[sorted.length-1];
+      sorted.forEach(c=>hand.appendChild(makeCard(c, pl, c===newest && c.justDrawn)));
+    }
+
+    panel.append(head, stats, drawBtn, hand);
+    box.appendChild(panel);
+  });
+}
+
+function makeStat(pl, field, label){
+  const wrap = document.createElement("div");
+  wrap.className = "stat " + (field==="owes" ? "owes" : "pass");
+
+  const lab = document.createElement("span"); lab.className = "lab"; lab.textContent = label;
+  const minus = document.createElement("button"); minus.textContent = "−"; minus.title = label + " −1";
+  const val = document.createElement("span"); val.className = "val"; val.textContent = pl[field];
+  const plus = document.createElement("button"); plus.textContent = "+"; plus.title = label + " +1";
+
+  minus.addEventListener("click", ()=>{ pl[field] = Math.max(0, pl[field]-1); save(); render(); });
+  plus.addEventListener("click", ()=>{ pl[field] = Math.min(99, pl[field]+1); save(); render(); });
+
+  wrap.append(lab, minus, val, plus);
+  return wrap;
+}
+
+function makeCard(entry, owner, isNew){
+  const c = CARDS[entry.index];
+  const el = document.createElement("div");
+  el.className = "card" + (entry.used ? " used" : "") + (isNew ? " new" : "");
+
+  const top = document.createElement("div"); top.className = "c-top";
+  const rd = document.createElement("span"); rd.className = "c-round"; rd.textContent = "R" + entry.round;
+  const h4 = document.createElement("h4"); h4.textContent = c.n;
+  top.append(rd, h4);
+
+  const p = document.createElement("p"); p.textContent = c.d;
+  el.append(top, p);
+
+  if(entry.stolenFrom){
+    const from = document.createElement("div"); from.className = "c-from"; from.textContent = "夺自 " + entry.stolenFrom;
+    el.appendChild(from);
+  }
+
+  const act = document.createElement("button");
+  act.className = "c-act";
+  act.textContent = entry.used ? "✓ 已使用" : "标记已使用";
+  act.addEventListener("click", ev=>{ ev.stopPropagation(); toggleUsed(entry); });
+  el.appendChild(act);
+
+  el.addEventListener("click", ()=>openCard(entry, owner));
+  return el;
+}
+
+/* ===== 抽卡 ===== */
+function draw(playerId){
+  const pl = state.players.find(p=>p.id === playerId);
+  if(!pl) return;
+  if(pl.drawLimit <= 0){ toast(pl.name + " 正在「开摆」，还剩 " + pl.skip + " 轮不能抽卡", true); return; }
+  if(pl.drawnCount >= pl.drawLimit){ toast(pl.name + " 本轮已抽完", true); return; }
+  if(state.deck.length === 0){ toast("公共牌堆已抽完，结束本轮后重新洗牌", true); return; }
+
+  const index = state.deck.pop();
+  state.used.push(index);
+  const entry = {index:index, round:state.round, used:false, justDrawn:true, fx:null, stolenFrom:null};
+  applyFx(entry, pl);
+  pl.hand.push(entry);
+  pl.drawnCount++;
+  state.last = {playerId:pl.id, index:index, round:state.round};
+
+  state.players.forEach(o=>o.hand.forEach(c=>{ if(c !== entry) c.justDrawn = false; }));
+
+  save(); render();
+  openCard(entry, pl);
+
+  const name = CARDS[index].n;
+  if(name === "开摆") toast("「开摆」生效：接下来 3 轮不能抽卡，并获得 3 次免酒权");
+  else if(name === "升级咯！") toast("「升级咯！」生效：下一轮可抽 2 张牌");
+  else if(name === "战争财宝") toast("「战争财宝」：可点「发动」盲抽他人一张手牌");
+}
+
+function redraw(){
+  if(!state.last){ toast("本轮还没有人抽卡", true); return; }
+  if(state.deck.length === 0){ toast("牌堆已抽完，结束本轮后才会重新洗牌", true); return; }
+  const pl = state.players.find(p=>p.id === state.last.playerId);
+  if(!pl) return;
+
+  // 找到本轮最后抽出的那张，作废并撤回其自动结算的特殊效果
+  let pos = -1;
+  for(let i=pl.hand.length-1;i>=0;i--){ if(pl.hand[i].round === state.round){ pos = i; break; } }
+  if(pos >= 0){
+    revertFx(pl.hand[pos], pl);
+    pl.hand.splice(pos, 1);
+    if(pl.drawnCount > 0) pl.drawnCount--;
+  }
+
+  const index = state.deck.pop();
+  state.used.push(index);
+  const entry = {index:index, round:state.round, used:false, justDrawn:true, fx:null, stolenFrom:null};
+  applyFx(entry, pl);
+  pl.hand.push(entry);
+  pl.drawnCount++;
+  state.last = {playerId:pl.id, index:index, round:state.round};
+  state.players.forEach(o=>o.hand.forEach(c=>{ if(c !== entry) c.justDrawn = false; }));
+
+  save(); render(); closeCard();
+  toast(pl.name + " 重抽完成");
+  openCard(entry, pl);
+}
+
+function endRound(){
+  if(state.players.length === 0){ toast("还没有玩家", true); return; }
+  const pending = state.players.filter(p=>p.drawLimit>0 && p.drawnCount < p.drawLimit);
+  if(pending.length > 0){
+    const names = pending.map(p=>p.name).join("、");
+    if(!confirm("还有 " + pending.length + " 位玩家本轮未抽卡（" + names + "）。\n确定结束本轮吗？")) return;
+  }
+
+  state.round += 1;
+  // 牌堆不随轮次重置：52 张全部抽完才重新洗牌
+  let reshuffled = false;
+  if(state.deck.length === 0){ state.deck = newDeck(); state.used = []; reshuffled = true; }
+  state.last = null;
+
+  state.players.forEach(p=>{
+    p.hand.forEach(c=>c.justDrawn = false);
+    if(p.skip > 0){ p.drawLimit = 0; p.skip--; }              // 开摆：本轮禁抽
+    else { p.drawLimit = 1 + p.extraNext; p.extraNext = 0; }  // 升级咯：本轮多抽
+    p.drawnCount = 0;
+  });
+
+  save(); render();
+  const skippers = state.players.filter(p=>p.drawLimit<=0);
+  toast("进入第 " + state.round + " 轮" + (reshuffled ? "，牌堆已抽完，已重新洗匀 52 张" : "，牌堆剩余 " + state.deck.length + " 张继续使用")
+        + (skippers.length ? "（" + skippers.map(p=>p.name).join("、") + " 开摆中）" : ""));
+}
+
+function resetAll(){
+  if(!confirm("重置将清空所有玩家手牌、欠酒/免酒与轮次（玩家名字保留），确定吗？")) return;
+  state = freshState(state.players.map(p=>p.name));
+  save(); render(); toast("已重置");
+}
+
+function addPlayer(){
+  const input = $("newName");
+  const name = input.value.trim();
+  if(state.players.length >= 12){ toast("最多 12 位玩家", true); return; }
+  const finalName = name || ("玩家 " + (state.players.length + 1));
+  state.players.push(newPlayer(finalName));
+  input.value = "";
+  save(); render(); toast("已添加 " + finalName);
+}
+
+function removePlayer(id){
+  const pl = state.players.find(p=>p.id === id);
+  if(!pl) return;
+  if(pl.hand.length > 0 && !confirm("移除「" + pl.name + "」会同时清除其 " + pl.hand.length + " 张卡牌，确定吗？")) return;
+  state.players = state.players.filter(p=>p.id !== id);
+  if(state.last && state.last.playerId === id) state.last = null;
+  save(); render();
+}
+
+/* ===== 卡牌使用标记 ===== */
+function toggleUsed(entry){
+  entry.used = !entry.used;
+  save(); render(); closeCard();
+  toast(CARDS[entry.index].n + " 已标记为「" + (entry.used ? "已使用" : "未使用") + "」");
+}
+
+/* ===== 卡面详情 ===== */
+let modalEntry = null, modalOwner = null;
+
+function openCard(entry, owner){
+  modalEntry = entry; modalOwner = owner || null;
+  const c = CARDS[entry.index];
+  const special = SPECIAL[c.n];
+
+  $("mName").textContent = c.n;
+  $("mText").textContent = c.d;
+  $("mTag").textContent = "第 " + entry.round + " 轮" + (modalOwner ? " · " + modalOwner.name : "");
+
+  // 特殊卡说明 / 发动按钮
+  const fxBox = $("mFx"); fxBox.innerHTML = "";
+  if(special){
+    if(special.kind === "skip"){
+      const d = document.createElement("div"); d.className = "info";
+      d.textContent = "已自动生效：接下来 3 轮不能抽卡，并已自动添加 3 次免酒权（可用面板上的 +/− 自行调整）。";
+      fxBox.appendChild(d);
+    }else if(special.kind === "extra"){
+      const d = document.createElement("div"); d.className = "info";
+      d.textContent = "已自动生效：下一轮该玩家可抽 2 张牌。";
+      fxBox.appendChild(d);
+    }else if(special.kind === "steal"){
+      const others = state.players.filter(p=>!modalOwner || p.id !== modalOwner.id);
+      const d = document.createElement("div"); d.className = "info warn";
+      d.textContent = others.length ? "可发动一次：对某位玩家盲抽一张手牌，抽到后才翻开（SOLO 获胜时使用）。" : "场上没有其他玩家，无法发动。";
+      fxBox.appendChild(d);
+      if(others.length){
+        const b = document.createElement("button");
+        b.className = "btn ghost";
+        b.style.marginTop = "8px"; b.style.width = "100%";
+        b.textContent = "发动 · 抽取他人卡牌";
+        b.addEventListener("click", ()=>openSteal(entry, modalOwner));
+        fxBox.appendChild(b);
+      }
+    }
+  }
+
+  // 重抽按钮（只对本轮最近抽出的那张有效）
+  const rb = $("mRedraw");
+  const canRedraw = !!(state.last && entry.round === state.round && state.last.index === entry.index
+                       && modalOwner && modalOwner.id === state.last.playerId);
+  if(canRedraw && state.deck.length > 0){ rb.style.display = ""; rb.disabled = false; rb.textContent = "重抽这张"; }
+  else if(canRedraw && state.deck.length === 0){ rb.style.display = ""; rb.disabled = true; rb.textContent = "牌堆已空"; }
+  else { rb.style.display = "none"; }
+
+  $("mUsed").textContent = entry.used ? "标记未使用" : "标记已使用";
+  $("overlay").classList.add("show");
+}
+function closeCard(){ $("overlay").classList.remove("show"); }
+
+/* ===== 战争财宝：抽走他人卡牌 ===== */
+let stealEntry = null, stealOwner = null;
+
+function openSteal(entry, owner){
+  stealEntry = entry; stealOwner = owner;
+  const list = $("stealList"); list.innerHTML = "";
+
+  state.players.filter(p=>!owner || p.id !== owner.id).forEach(victim=>{
+    const g = document.createElement("div"); g.className = "steal-group";
+    const h5 = document.createElement("h5");
+    h5.textContent = victim.name + "（手牌 " + victim.hand.length + " 张）";
+    g.appendChild(h5);
+
+    const wrap = document.createElement("div"); wrap.className = "steal-cards";
+    if(victim.hand.length === 0){
+      const span = document.createElement("span");
+      span.style.fontSize = "11.5px"; span.style.color = "#55677a"; span.textContent = "暂无卡牌，无法抽取";
+      wrap.appendChild(span);
+    }else{
+      // 盲抽：看不到牌面，点下去随机取走一张
+      for(let i=0;i<victim.hand.length;i++){
+        const chip = document.createElement("button");
+        chip.className = "steal-chip blind";
+        chip.textContent = "？";
+        chip.title = "盲抽一张";
+        chip.addEventListener("click", ()=>steal(victim));
+        wrap.appendChild(chip);
+      }
+    }
+    g.appendChild(wrap);
+    list.appendChild(g);
+  });
+
+  $("stealOv").classList.add("show");
+}
+
+/* 盲抽：从对方手牌中随机拿一张，牌面对自己也不可见 */
+function steal(victim){
+  if(!stealEntry || !stealOwner) return;
+  if(victim.hand.length === 0) return;
+  const owner = state.players.find(p=>p.id === stealOwner.id) || stealOwner;
+
+  const idx = Math.floor(Math.random() * victim.hand.length);
+  const target = victim.hand[idx];
+  victim.hand.splice(idx, 1);
+
+  const newEntry = {
+    index: target.index, round: state.round, used: false,
+    justDrawn: true, fx: null, stolenFrom: victim.name
+  };
+  // 被夺走的若是「开摆 / 升级咯」，效果一并转移
+  if(target.fx){ revertFx(target, victim); applyFx(newEntry, owner); }
+  owner.hand.push(newEntry);
+  stealEntry.used = true;   // 战争财宝本次发动后视为已使用
+  stealEntry.justDrawn = false;
+
+  $("stealOv").classList.remove("show");
+  save(); render();
+  toast("从 " + victim.name + " 手中盲抽到「" + CARDS[target.index].n + "」");
+  // 翻开盲抽结果
+  openCard(newEntry, owner);
+}
+
+/* ===== 提示 ===== */
+let toastTimer = null;
+function toast(msg, warn){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (warn ? " warn" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className = warn ? "warn" : ""; }, 2400);
+}
+
+/* ===== 事件 ===== */
+$("btnRedraw").addEventListener("click", redraw);
+$("btnEndRound").addEventListener("click", endRound);
+$("btnReset").addEventListener("click", resetAll);
+$("btnAdd").addEventListener("click", addPlayer);
+$("newName").addEventListener("keydown", e=>{ if(e.key === "Enter") addPlayer(); });
+$("mClose").addEventListener("click", closeCard);
+$("mRedraw").addEventListener("click", redraw);
+$("mUsed").addEventListener("click", ()=>{ if(modalEntry) toggleUsed(modalEntry); });
+$("stealCancel").addEventListener("click", ()=>{ $("stealOv").classList.remove("show"); });
+$("overlay").addEventListener("click", e=>{ if(e.target === $("overlay")) closeCard(); });
+$("stealOv").addEventListener("click", e=>{ if(e.target === $("stealOv")) $("stealOv").classList.remove("show"); });
+document.addEventListener("keydown", e=>{ if(e.key === "Escape"){ closeCard(); $("stealOv").classList.remove("show"); } });
+
+/* ===== 启动 ===== */
+state = load() || freshState();
+render();
+</script>
+</body>
+</html>
